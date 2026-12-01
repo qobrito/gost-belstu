@@ -108,8 +108,11 @@
 
 #let style-fix-common-styling-issues(body, lang) = {
 
-  // без моноширных излишеств
-  show raw.where(block: false): it => text(font: default-font-name, size: font-size, it.text)
+  // без моноширных излишеств: встроенный код набирается тем же шрифтом и кеглем,
+  // что и окружающий текст (14 pt в абзаце, 12 pt в таблице).
+  // Typst сам уменьшает кегль кода до 0,8 от окружающего (0.8em), и это правило
+  // работает уже внутри уменьшенного кегля, поэтому 1em / 0.8 — кегль окружающего текста.
+  show raw.where(block: false): it => text(font: default-font-name, size: 1em / 0.8, it.text)
 
   // без жирного текста
   show strong: it => it.body
