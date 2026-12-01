@@ -76,6 +76,19 @@
 #let spacing-gost_any-figure = 14pt;
 #let spacing-gost_figure-any = 14pt;
 
+// Толщина линий таблицы.
+// TODO: проверить, какая толщина линий таблиц требуется (Положение её не указывает);
+// сейчас 1pt, как у таблиц Typst по умолчанию
+#let table-stroke-thickness = 1pt;
+
+// Внутренний отступ ячейки таблицы (от линий до текста) со всех сторон.
+// TODO: проверить, какой отступ требуется; сейчас 5pt, как у таблиц Typst по умолчанию
+#let table-cell-inset = 5pt;
+
+// Отступ от надписи «Продолжение таблицы x.y» до таблицы.
+// TODO: проверить, какой отступ требуется
+#let spacing-gost_table-continuation = 6pt;
+
 
 // deprecated
 #let heading-unmarked(body) = align(center)[#heading(
@@ -412,14 +425,128 @@
   show table: set text(12pt)                                   // 8.11.7
   show table: set par(first-line-indent: 0pt, justify: false)
 
-  // растянуть таблицу, у которой все столбцы auto, на всю ширину
-  show table: it => {
-    let cols = it.columns
-    if cols.all(c => c == auto) {
-      let f = it.fields()
-      let _ = f.remove("children")
-      table(..it.children, ..f, columns: (1fr,) * cols.len())
-    } else { it }
+  // Перестройка таблицы. Что должно получиться:
+  // - таблица, у которой все столбцы auto, растягивается на всю ширину;
+  // - если таблица разрывается между страницами, на старой странице под последней
+  //   строкой линия не рисуется (таблица как бы продолжается дальше);
+  // - на новой странице над повторённой шапкой пишется «Продолжение таблицы x.y»
+  //   (только у таблицы внутри figure: номер x.y есть только у figure).
+  //
+  // Почему нельзя просто настроить линии (stroke) таблицы:
+  // на месте разрыва Typst рисует внизу старой страницы линию, взятую из следующей
+  // строки (её верхнюю границу) или из конца таблицы (нижнюю границу таблицы,
+  // в том числе table.hline после последней строки). Убрать её настройками stroke нельзя.
+  //
+  // Поэтому таблица собирается заново, и горизонтальные линии рисуются по-другому:
+  // - у ячеек тела таблицы горизонтальных границ нет совсем (только левая и правая);
+  // - линию над строкой рисует сама ячейка внутри себя (функция top-rule);
+  //   ячейка, перенесённая на новую страницу, уносит свою линию с собой,
+  //   поэтому на старой странице под последней строкой линии нет;
+  // - линию под последней строкой таблицы рисует table.footer(repeat: false):
+  //   «подвал» таблицы нулевой высоты, который выводится один раз, в самом конце
+  //   (обычный footer повторялся бы внизу каждой страницы).
+  //
+  // Таблица, у которой уже есть table.footer, не перестраивается: второй footer
+  // Typst не разрешает. По этому же признаку пропускается и таблица, которую
+  // шаблон уже перестроил (иначе правило show table применялось бы к ней бесконечно).
+  let table-stroke = table-stroke-thickness + black
+
+  // Является ли элемент таблицы c элементом вида f.
+  // Пример: is-elem(c, table.header) — истина, если c это table.header(...).
+  // c.func() возвращает функцию, которой элемент создан (table.cell, table.header,
+  // table.hline …), её и сравниваем.
+  let is-elem(c, f) = c.func() == f
+
+  // Рисует над содержимым ячейки горизонтальную линию по её верхней границе.
+  // place() не занимает места; сдвиг на -table-cell-inset выносит линию из отступа
+  // ячейки на её границу, а длина 100% + 2·отступ дотягивает линию до левой и правой границ.
+  let top-rule(body) = {
+    place(top + left, dx: -table-cell-inset, dy: -table-cell-inset,
+      line(length: 100% + 2 * table-cell-inset, stroke: table-stroke))
+    body
+  }
+
+  // Ячейка тела таблицы: только боковые границы + линия сверху внутри ячейки (top-rule).
+  // Ячейка может быть записана просто как [текст] или как table.cell(...) со своими
+  // параметрами (colspan, rowspan, align …) — параметры сохраняются.
+  // Линии table.hline / table.vline, заданные вручную, остаются как есть.
+  let body-cell(c) = {
+    if is-elem(c, table.hline) or is-elem(c, table.vline) { return c }
+    let f = if is-elem(c, table.cell) { c.fields() } else { (body: c) }
+    let body = f.remove("body")
+    f.insert("stroke", (left: table-stroke, right: table-stroke))
+    f.insert("inset", table-cell-inset)
+    table.cell(..f, top-rule(body))
+  }
+
+  // it  — исходная таблица;
+  // fig — figure, внутри которой стоит таблица (для «Продолжение таблицы x.y»), или none.
+  let rebuild-table(it, fig: none) = {
+    let children = it.children
+    if children.any(c => is-elem(c, table.footer)) { return it }
+
+    // все параметры исходной таблицы, кроме ячеек — их перестраиваем ниже
+    let f = it.fields()
+    let _ = f.remove("children")
+    let ncols = it.columns.len()
+    if it.columns.all(c => c == auto) { f.insert("columns", (1fr,) * ncols) }
+
+    // Ячейка во всю ширину, которая ставится первой строкой шапки. Шапка повторяется
+    // на каждой странице, поэтому эта ячейка тоже. На первой странице таблицы она
+    // пустая (нулевой высоты, без линий), на следующих в ней пишется
+    // «Продолжение таблицы x.y». Страница сравнивается со страницей figure.
+    let continuation = if fig != none {
+      table.cell(colspan: ncols, stroke: none, inset: 0pt, align: left, context {
+        let loc = fig.location()
+        if loc.page() < here().page() {
+          set text(font-size)
+          // номер x.y так же, как в подписи этой таблицы
+          let num = numbering(fig.numbering, ..counter(figure.where(kind: table)).at(loc))
+          block(inset: (bottom: spacing-gost_table-continuation))[#tr[Продолжение таблицы][Працяг табліцы] #num]
+        }
+      })
+    }
+
+    // шапка: добавляется ячейка «Продолжение», остальные ячейки шапки не меняются;
+    // тело: каждая ячейка перестраивается через body-cell
+    let has-header = children.any(c => is-elem(c, table.header))
+    let new-children = children.map(c => {
+      if is-elem(c, table.header) {
+        let hf = c.fields()
+        let hc = hf.remove("children")
+        table.header(..hf, ..if continuation != none { (continuation,) }, ..hc)
+      } else {
+        body-cell(c)
+      }
+    })
+    // таблица без шапки: шапка из одной ячейки «Продолжение»
+    if not has-header and continuation != none {
+      new-children.insert(0, table.header(continuation))
+    }
+
+    // Линии для ячеек, у которых stroke не задан явно, — это ячейки шапки
+    // (у ячеек тела stroke задан в body-cell). Шапка рисуется обычными линиями;
+    // над строкой «Продолжение» (y = 0) линии нет — она стоит над таблицей.
+    f.insert("stroke", (x, y) => (
+      left: table-stroke, right: table-stroke,
+      top: if y == 0 and continuation != none { none } else { table-stroke },
+    ))
+    f.insert("inset", table-cell-inset)
+    // линия под последней строкой таблицы (см. объяснение выше)
+    let closing = table.footer(repeat: false, table.cell(colspan: ncols, stroke: none, inset: 0pt,
+      place(top + left, line(length: 100%, stroke: table-stroke))))
+    table(..f, ..new-children, closing)
+  }
+
+  // Все таблицы перестраиваются; у таблицы без figure «Продолжения» нет.
+  show table: rebuild-table
+  // Таблица внутри figure перестраивается правилом, объявленным внутри figure:
+  // так в rebuild-table попадает сама figure (для номера x.y). Внутреннее правило
+  // срабатывает раньше общего, а общее потом пропускает уже перестроенную таблицу
+  // (у неё есть footer).
+  show figure.where(kind: table): fig => {
+    show table: it => rebuild-table(it, fig: fig)
+    fig
   }
   
 
