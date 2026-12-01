@@ -165,6 +165,34 @@
     it
   }
 
+  // Многострочная строка содержания: отступ по уровню вложенности только у первой
+  // строки, перенесённые строки начинаются от левого поля.
+  // По умолчанию Typst делает висячий отступ (перенос выравнивается по тексту после номера),
+  // поэтому строка собирается вручную: отступ уровня через h(), затем номер и it.inner()
+  // (название + заполнитель из точек + номер страницы).
+  // Отступ уровня — сумма ширин номеров родительских заголовков с пробелами,
+  // т. е. номер подраздела стоит под началом названия раздела, как и по умолчанию.
+  show outline.entry: it => link(it.element.location(), block(width: 100%, context {
+    set par(first-line-indent: 0pt, hanging-indent: 0pt)
+    let gap = 0.5em
+    let parents = query(heading.where(outlined: true).before(it.element.location()))
+    let indent = 0pt
+    let level = it.level - 1
+    for h in parents.rev() {
+      if level == 0 { break }
+      if h.level == level {
+        if h.numbering != none {
+          indent += measure(numbering(h.numbering, ..counter(heading).at(h.location()))).width + gap
+        }
+        level -= 1
+      }
+    }
+    h(indent)
+    let prefix = it.prefix()
+    if prefix != none { prefix; h(gap) }
+    it.inner()
+  }))
+
 
   //---------- Перечисления ----------//
 
@@ -241,7 +269,22 @@
   show heading: set text(font-heading-size)
 
   // «Каждый раздел, подраздел и пункт должен иметь заголовок. Заголовки разделов, подразделов и пунктов записываются строчными буквами (кроме первой прописной) с абзацного отступа, равного 12,5 мм.» — стр. 14
-  show heading: it => grid(columns: (paragraph-indent, 1fr), [], [#it]);
+  // Многострочный заголовок: абзацный отступ только у первой строки,
+  // вторая и следующие строки начинаются от левого поля.
+  // Поэтому отступ — это h() внутри строки, а номер выводится вручную
+  // (встроенная отрисовка заголовка делает висячий отступ после номера).
+  // Заголовки из unnumbered-titles (ниже) сюда не попадают: их правило
+  // объявлено позже, выводит только it.body и само центрирует его через h(1fr).
+  show heading: it => block(width: 100%, {
+    // justify: false — как у встроенного заголовка (без растягивания пробелов)
+    set par(first-line-indent: 0pt, hanging-indent: 0pt, justify: false)
+    h(paragraph-indent)
+    if it.numbering != none {
+      counter(heading).display(it.numbering)
+      h(0.3em)
+    }
+    it.body
+  });
 
   // Не позволять переносить слова в заголовках
   show heading: set text(hyphenate: false);
