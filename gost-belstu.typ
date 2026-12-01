@@ -370,6 +370,9 @@
   set figure(numbering: (..num) => numbering("1.1", counter(heading).get().first(), num.pos().first()));
   show figure.caption: it => /*align(center)*/[#it.supplement #it.counter.display(it.numbering) -- #it.body];
 
+  // В подписях (caption) слова не переносятся: перенос строки только между словами
+  show figure.caption: set text(hyphenate: false)
+
   // 8.9.6 Иллюстрации отделяются от текста отступом 14 пт.
   show figure: it => {v(spacing-gost_any-figure - 6pt);it;v(spacing-gost_figure-any - 6pt);};
   // TODO: избавиться от магических чисел
