@@ -466,16 +466,55 @@
     body
   }
 
-  // Ячейка тела таблицы: только боковые границы + линия сверху внутри ячейки (top-rule).
+  // Выравнивание в таблице (требование руководителя):
+  // в шапке всё по центру; в теле числа по центру, текст по левому краю.
+  // По вертикали — по верху, как у таблиц Typst по умолчанию.
+  // Выравнивание, заданное у ячейки вручную (table.cell(align: ...)), сохраняется.
+  // Если выравнивание задано для всей таблицы (table(align: ...)), ячейки тела
+  // не выравниваются шаблоном; шапка всё равно по центру.
+
+  // Весь текст из содержимого ячейки одной строкой: [Сталь #emph[45]] → "Сталь 45".
+  // Содержимое Typst — дерево элементов: у текста есть поле text, у последовательности
+  // элементов — children, у элементов-обёрток (emph, box, strong …) — body.
+  // Формула ($x_1$, $alpha$) даёт пустую строку, т. е. считается числом.
+  // Содержимое, которое вычисляется только при вёрстке (context, например «минус»
+  // из style-number), тоже даёт пустую строку.
+  let cell-text(c) = {
+    if type(c) == str { c }
+    else if c.func() == math.equation { "" }
+    else if c.has("text") { cell-text(c.text) }
+    else if c.has("children") { c.children.map(cell-text).sum(default: "") }
+    else if c.has("body") { cell-text(c.body) }
+    else { "" }
+  }
+  // Ячейка считается числом, если в её тексте нет ни одной буквы:
+  // «0,65», «–18», «1,5–2,0», «» (пустая), «–» (прочерк) — числа; «Сталь 45», «20 °С» — текст
+  let is-number(body) = cell-text(body).match(regex("\p{L}")) == none
+
+  // Ячейка шапки: по центру, если выравнивание не задано вручную.
+  let header-cell(c) = {
+    if is-elem(c, table.hline) or is-elem(c, table.vline) { return c }
+    let f = if is-elem(c, table.cell) { c.fields() } else { (body: c) }
+    let body = f.remove("body")
+    if "align" not in f { f.insert("align", center) }
+    table.cell(..f, body)
+  }
+
+  // Ячейка тела таблицы: только боковые границы + линия сверху внутри ячейки (top-rule);
+  // число по центру, текст по левому краю, если выравнивание не задано вручную.
   // Ячейка может быть записана просто как [текст] или как table.cell(...) со своими
   // параметрами (colspan, rowspan, align …) — параметры сохраняются.
   // Линии table.hline / table.vline, заданные вручную, остаются как есть.
-  let body-cell(c) = {
+  // auto-align: false — у таблицы задан свой align, ячейки тела не выравниваются
+  let body-cell(c, auto-align: true) = {
     if is-elem(c, table.hline) or is-elem(c, table.vline) { return c }
     let f = if is-elem(c, table.cell) { c.fields() } else { (body: c) }
     let body = f.remove("body")
     f.insert("stroke", (left: table-stroke, right: table-stroke))
     f.insert("inset", table-cell-inset)
+    if auto-align and "align" not in f {
+      f.insert("align", if is-number(body) { center } else { left })
+    }
     table.cell(..f, top-rule(body))
   }
 
@@ -507,16 +546,17 @@
       })
     }
 
-    // шапка: добавляется ячейка «Продолжение», остальные ячейки шапки не меняются;
+    // шапка: добавляется ячейка «Продолжение», остальные ячейки — через header-cell;
     // тело: каждая ячейка перестраивается через body-cell
     let has-header = children.any(c => is-elem(c, table.header))
     let new-children = children.map(c => {
       if is-elem(c, table.header) {
         let hf = c.fields()
         let hc = hf.remove("children")
-        table.header(..hf, ..if continuation != none { (continuation,) }, ..hc)
+        table.header(..hf, ..if continuation != none { (continuation,) }, ..hc.map(header-cell))
       } else {
-        body-cell(c)
+        // у таблицы без своего align поле align всё равно есть, но равно auto
+        body-cell(c, auto-align: it.align == auto)
       }
     })
     // таблица без шапки: шапка из одной ячейки «Продолжение»
@@ -1408,6 +1448,13 @@ Placed right after the text, figure or inside the table they refer to,
 - No «№ п/п» column. Units go in the heading after a comma:
   «Установленная мощность, кВт».
 - Use `table.header` for the header row; no diagonal lines in the header.
+- Alignment (supervisor): the header is centred; in the body numbers are
+  centred and text is left-aligned. The template does this itself: a cell
+  without letters (a number, a dash, a formula) is centred, any other cell is
+  left-aligned. **Do not set `align`** on the table (`table(align: ...)`
+  switches the automatic alignment of the body off) or on cells
+  (`table.cell(align: ...)` overrides it for that cell). Write units in the
+  header, not in the cells: «20 °С» in a cell has letters and is left-aligned.
 - A long table may break across pages. Then on the old page no line is drawn
   under the last row, and on the new page «Продолжение таблицы x.y» is written
   above the repeated header (supervisor). The template does this itself, but
