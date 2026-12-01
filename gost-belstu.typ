@@ -1115,13 +1115,13 @@ Structural elements, in exactly this order:
 
 1. Титульный лист — `gost.simple-title-page-belstu(...)`
 2. Задание на курсовой проект / курсовую работу
-3. Реферат
-4. Оглавление — `#outline()`
-5. Введение
-6. Main part: numbered sections
-7. Заключение
-8. Список использованных источников
-9. Приложения (if needed) — `gost.show-appendices(...)`
+3. Оглавление — `#outline()`; in a course project or course paper it is
+   **always on page 3**, however many pages come before it (supervisor)
+4. Введение
+5. Main part: numbered sections
+6. Заключение
+7. Список использованных источников
+8. Приложения (if needed) — `gost.show-appendices(...)`
 
 The text part (without appendices) should not exceed **30 pages** (7.4).
 
@@ -1131,7 +1131,6 @@ Write these as ordinary level-1 headings with exactly this text:
 
 | Russian | Belarusian |
 |---|---|
-| `= Реферат` | `= Рэферат` |
 | `= Введение` | `= Уводзіны` |
 | `= Заключение` | `= Заключэнне` |
 | `= Список использованных источников` | `= Спіс выкарыстаных крыніц` |
@@ -1142,14 +1141,6 @@ regular section.
 
 ### What each element must contain
 
-- **Реферат** (7.3.2, ГОСТ 7.9), 500–800 characters, at most one page:
-  1. volume: number of pages, figures, tables, sources and appendices;
-  2. 5–15 keywords or phrases from the text, in the nominative singular,
-     **in capital letters**, comma-separated, on one line without paragraph
-     indent, **no full stop at the end**;
-  3. the abstract text: main theoretical and experimental results, facts,
-     relationships found, with the practically significant ones first;
-     at the end, the number of drawing sheets (if any).
 - **Введение** (7.3.4): state of the problem, relevance, goals and tasks.
 - **Main part** (7.3.5): sections and subsections as set by the assignment and
   the department.
@@ -1184,7 +1175,11 @@ Not allowed in the text:
 - abbreviations other than those allowed by spelling rules, ГОСТ 7.12 /
   СТБ 7.12, or listed in the document's own list of abbreviations;
 - abbreviated unit names without a number («несколько кВт» is wrong; write
-  «несколько киловатт»).
+  «несколько киловатт»);
+- references forward to later sections (supervisor): do not «run ahead» with
+  «метод описан в разделе 2, его реализация -- в разделе 3, проверка -- в
+  разделе 4». Refer only to what the reader has already seen; the structure of
+  the work is visible in the Оглавление.
 
 Not allowed outside formulas, tables and figures:
 
@@ -1199,6 +1194,20 @@ Not allowed outside formulas, tables and figures:
   «по ГОСТ 2.301» is right). Do not add the year («ГОСТ 2.301-68» is wrong).
   Never break a document code from its number across lines: use `~`
   (non-breaking space), e.g. `ГОСТ~2.301`.
+
+### Dashes (supervisor)
+
+Use the en dash «–» (`--` in Typst markup) everywhere a dash is needed:
+
+- between parts of a sentence: «теплообменник -- это аппарат»;
+- in ranges: «1950--1960 гг.», «с.~28--30»;
+- in «где» definitions, captions and notes: «$Q$ -- тепловой поток»,
+  «Рисунок 1.1 -- Схема», «Примечание -- Текст»;
+- in lists: the template draws the `–` markers itself.
+
+The hyphen `-` is only for parts of one word: «кое-как», «U-образный»,
+«технико-экономический». Do not use the em dash «—» (`---`) unless a rare case
+of Russian spelling really requires it.
 
 ## Numbers and units (8.13)
 
@@ -1266,10 +1275,8 @@ Every calculation follows this sequence (8.8.5):
 
 1. introduce the quantity with its symbol and unit and cite the source;
 2. the formula in general form;
-3. «где» on a new line, **no colon, no paragraph indent**, then each symbol
-   explained in the order it appears in the formula, with its unit; use
-   `gost.where`, one argument per symbol: the first definition follows «где »,
-   the next ones start on new lines indented by the width of «где »;
+3. «где» and the explanation of each symbol, in the order the symbols appear
+   in the formula, each with its unit (see «где» below);
 4. the numeric value of every quantity, in formula order, each with its source;
 5. the substitution and the final result with the unit.
    **No intermediate steps, cancellations or strike-throughs.**
@@ -1291,6 +1298,45 @@ $Q = "1,50" dot 10^5$ Вт -- по заданию; $K_"ор" = 250$ Вт/(м#sup
 
 $ F_"ор" = ("1,50" dot 10^5) / (250 dot 40) = "15,0" "м"^2. $
 ```
+
+### «где» (supervisor)
+
+«где» **continues the sentence** that introduced the formula, so it is not a
+new paragraph:
+
+- the formula ends with a comma (`$ F = Q / K, $`), and «где» starts with a
+  lower-case letter on the line after it, **without a paragraph indent** and
+  **without a colon**;
+- the first definition follows «где » on the same line;
+- each next definition starts on a new line, indented by exactly the width of
+  «где » (not by the paragraph indent); wrapped lines of a long definition keep
+  the same indent;
+- definitions are separated by «;», the last one ends with «.».
+
+Always write it with `gost.where`, one argument per symbol: it adds «где» (or
+«дзе») and the indents. Do not type «где» by hand, with `\` line breaks or
+with `#par(first-line-indent: ...)`.
+
+```typst
+#gost.where(
+  [$Q$ -- тепловой поток, Вт;],
+  [$K$ -- коэффициент теплопередачи, Вт/(м#super[2]·К).],
+)
+```
+
+### Latin variables in italic (supervisor)
+
+All Latin variables are italic, ordinary Latin text is not:
+
+- write every variable in math mode, also in running text: `величина $x$`,
+  `поток $Q$`; math typesets Latin letters in italic;
+- write Latin words that are not variables (program, language and library
+  names: Typst, Python, C, NumPy) as plain text, upright;
+- do not use `_..._` for italics (the template removes it) and do not pass
+  `italize-latin: true` to `gost.styles`: it makes all Latin text italic,
+  names included.
+
+### Other rules
 
 - Cyrillic subscripts and units in math go in quotes: `F_"ор"`, `"м"^2`.
 - **Decimal numbers inside math go in quotes**: `"1,50"`. Unquoted `1,50` is
@@ -1362,6 +1408,51 @@ Placed right after the text, figure or inside the table they refer to,
 - No «№ п/п» column. Units go in the heading after a comma:
   «Установленная мощность, кВт».
 - Use `table.header` for the header row; no diagonal lines in the header.
+- A long table may break across pages. Then on the old page no line is drawn
+  under the last row, and on the new page «Продолжение таблицы x.y» is written
+  above the repeated header (supervisor). The template does this itself, but
+  only if the table is **inside a `figure`** (a bare table has no number) and
+  has **no `table.footer`** of its own (a table with a footer is left as is).
+  Do not draw lines or write «Продолжение таблицы» by hand.
+
+## Listings (supervisor)
+
+````typst
+Функция расчета приведена на листинге @lst-area[].
+
+#figure(
+  ```c
+  double area(double q, double k, double dt) {
+      return q / (k * dt);
+  }
+  ```,
+  caption: [Функция расчета поверхности теплообмена],
+) <lst-area>
+````
+
+- Every listing, **even a very small one**, is wrapped in `figure` with a
+  `caption`. Never put a bare code block in the text.
+- A listing **must not be split between pages**. The template does not
+  guarantee this, so check the PDF: if a listing is split, move text so that
+  the listing starts on a new page. A listing that does not fit on one page
+  goes to an appendix.
+- Reference the listing before it, like a figure: `на листинге @lst-area[]`.
+
+## Section endings
+
+A section (and a subsection) must not end with a list, a figure, a table or a
+listing: end it with text, for example a sentence that sums up the list or the
+data in the table.
+
+## Page fill (supervisor)
+
+Each section (level-1 heading) starts on a new page. Check the compiled PDF:
+
+- the **last page of a section is filled at least 25 %**;
+- **no other page of a section has empty space at the bottom**. Empty space
+  usually appears when a figure, table or listing does not fit and moves to
+  the next page. Fix it by reordering text around the object (keeping the
+  reference before it) or by moving the figure to an appendix.
 
 ## Appendices (7.3.8, 8.12)
 
@@ -1380,17 +1471,27 @@ Placed right after the text, figure or inside the table they refer to,
 
 - [ ] Everything the assignment requires is present.
 - [ ] All structural elements present, in order, with the exact heading text.
+- [ ] The Оглавление is on page 3.
 - [ ] No full stops at the end of headings and captions.
 - [ ] Every figure, table, appendix and source is referenced in the text;
       references come before the object.
 - [ ] Every borrowed formula, value and definition has a «[n]» citation.
 - [ ] Every formula is followed by «где» and a symbol list (unless the symbols
-      were already explained).
+      were already explained), written with `gost.where`.
+- [ ] Latin variables are in math mode (italic); Latin names are plain text.
+- [ ] Dashes are en dashes (`--`); hyphens only inside words.
+- [ ] Every listing is in a `figure` with a caption and is not split between
+      pages.
+- [ ] The last page of every section is at least 25 % full; no other page of a
+      section ends with empty space.
+- [ ] No section or subsection ends with a list, figure, table or listing.
+- [ ] No references forward to later sections.
+- [ ] Every table is in a `figure` and has no `table.footer`.
 - [ ] No minus sign, «Ø», bare `%`/`№`/`<`/`>` in running text.
 - [ ] Units in SI, number and unit not split, one unit per quantity per section.
 - [ ] Final results with 3 significant digits, intermediate with ≥ 4.
 - [ ] Lists follow a colon, items end with «;» and the last with «.».
-- [ ] Text part ≤ 30 pages; Реферат 500–800 characters.
+- [ ] Text part ≤ 30 pages.
 - [ ] The document compiles without warnings.
 
 
