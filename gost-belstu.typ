@@ -125,6 +125,22 @@
   }
 }
 
+// Пояснение символов формулы (8.8.5).
+// «где» продолжает предложение, поэтому пишется без абзацного отступа и без двоеточия.
+// Первое определение идёт сразу после «где », каждое следующее — с новой строки
+// с отступом, равным ширине «где » вместе с пробелом. С тем же отступом продолжаются
+// и перенесённые строки длинного определения.
+//
+//   #gost.where[$Q$ -- тепловой поток, Вт;][$K$ -- коэффициент теплопередачи, Вт/(м#super[2]·К).]
+#let where(..defs) = context {
+  let word = tr[где][дзе]
+  // measure[где ] отбрасывает пробел в конце, поэтому пробел — через sym.space
+  let w = measure[#word#sym.space].width
+  // «где» в box точной ширины: при выравнивании по ширине пробел после «где»
+  // растягивался бы, и первое определение начиналось бы правее остальных
+  par(first-line-indent: 0pt, hanging-indent: w)[#box(width: w, word)#defs.pos().join(linebreak())]
+}
+
 #let styles(content, italize-latin: false, lang: "ru", fix-common-styling-issues: true) = {
 
 
@@ -1124,7 +1140,9 @@ Every calculation follows this sequence (8.8.5):
 1. introduce the quantity with its symbol and unit and cite the source;
 2. the formula in general form;
 3. «где» on a new line, **no colon, no paragraph indent**, then each symbol
-   explained in the order it appears in the formula, with its unit;
+   explained in the order it appears in the formula, with its unit; use
+   `gost.where`, one argument per symbol: the first definition follows «где »,
+   the next ones start on new lines indented by the width of «где »;
 4. the numeric value of every quantity, in formula order, each with its source;
 5. the substitution and the final result with the unit.
    **No intermediate steps, cancellations or strike-throughs.**
@@ -1135,9 +1153,11 @@ Every calculation follows this sequence (8.8.5):
 
 $ F_"ор" = Q / (K_"ор" dot Delta t_"ср"), $ <eq-area>
 
-#par(first-line-indent: 0pt)[где $Q$ -- тепловой поток, Вт; \
-$K_"ор"$ -- ориентировочное значение коэффициента теплопередачи, Вт/(м#super[2]·К); \
-$Delta t_"ср"$ -- средняя разность температур, К.]
+#gost.where(
+  [$Q$ -- тепловой поток, Вт;],
+  [$K_"ор"$ -- ориентировочное значение коэффициента теплопередачи, Вт/(м#super[2]·К);],
+  [$Delta t_"ср"$ -- средняя разность температур, К.],
+)
 
 $Q = "1,50" dot 10^5$ Вт -- по заданию; $K_"ор" = 250$ Вт/(м#super[2]·К) -- по [6]
 таблица 2.8; $Delta t_"ср" = 40$ К -- из второго раздела.
