@@ -406,7 +406,11 @@
   show figure.caption: set text(hyphenate: false)
 
   // 8.9.6 Иллюстрации отделяются от текста отступом 14 пт.
-  show figure: it => {v(spacing-gost_any-figure - 6pt);it;v(spacing-gost_figure-any - 6pt);};
+  // Плавающий рисунок (figure(placement: top/bottom/auto)) уходит наверх или вниз
+  // страницы, а v() остались бы в тексте на его исходном месте пустым промежутком,
+  // поэтому у плавающего рисунка отступы v() не добавляются: от текста его
+  // отделяет отступ самого float (параметр clearance у place).
+  show figure: it => if it.placement != none { it } else {v(spacing-gost_any-figure - 6pt);it;v(spacing-gost_figure-any - 6pt);};
   // TODO: избавиться от магических чисел
 
   //---------- Картинки ----------//
