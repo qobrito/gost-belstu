@@ -17,8 +17,14 @@
 Файл `gost-belstu.typ` можно просто скопировать куда угодно – у него нет зависимостей.
 
 Скачать последнюю версию можно так:
+(Linux, macOS, Windows CMD):
 ```sh
-wget https://raw.githubusercontent.com/qobrito/gost-belstu/refs/heads/main/gost-belstu.typ -O gost-belstu.typ
+curl -L -o gost-belstu.typ https://raw.githubusercontent.com/qobrito/gost-belstu/refs/heads/main/gost-belstu.typ
+```
+
+PowerShell:
+```powershell
+curl.exe -L -o gost-belstu.typ https://raw.githubusercontent.com/qobrito/gost-belstu/refs/heads/main/gost-belstu.typ
 ```
 
 ## Как использовать?
