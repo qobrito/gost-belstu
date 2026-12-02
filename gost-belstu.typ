@@ -1018,6 +1018,132 @@
 #let simple-title-page-bstu = simple-title-page-belstu;
 
 
+// Титульный лист пояснительной записки курсового проекта (работы)
+//
+//   #gost.title-page(
+//     faculty: [Информационных технологий],
+//     department: [Информационных систем и технологий],
+//     specialty: [1-40 05 01 «Информационные системы и технологии»],
+//     discipline: [Компьютерные языки разметки],
+//     topic: [Веб-сайт журнального издания],
+//     student: [И.~И.~Иванов], student-sex: "male", course: 1, group: 1,
+//     teacher: [Е.~В.~Барковский], teacher-position: [старший преподаватель],
+//   )
+#let course-title-page(
+  faculty: [Информационных технологий],
+  department: [Информационных систем и технологий],
+  specialty: [1-40 05 01 «Информационные системы и технологии»],
+  title: auto,       // по умолчанию «ПОЯСНИТЕЛЬНАЯ ЗАПИСКА КУРСОВОГО ПРОЕКТА»
+  discipline: [Название дисциплины],
+  topic: [Тема из листа задания],
+  student: [И.~И.~Иванов],
+  student-sex: "male", // "male" | "female"
+  course: 1,
+  group: 1,
+  teacher: [И.~И.~Иванов],
+  teacher-position: [],
+  city: auto,
+  year: auto,
+) = page(numbering: none)[
+  #set par(first-line-indent: 0pt, justify: false, leading: line-indent, spacing: line-indent)
+  #set block(spacing: line-indent)
+  #set align(left)
+
+  // подпись под линией (10 пт, по центру)
+  #let caption(body) = text(10pt, body)
+  // поле с линией по нижнему краю ячейки (пустое — для подписи)
+  #let filled(body) = grid.cell(stroke: (bottom: 0.5pt), inset: (bottom: 2pt), align(center, body))
+  #let blank = filled([])
+  // в styles жирный отключён (show strong), поэтому — через weight
+  #let bold(body) = text(weight: "bold", body)
+
+  #align(center)[
+    #tr[МИНИСТЕРСТВО ОБРАЗОВАНИЯ РЕСПУБЛИКИ БЕЛАРУСЬ][МІНІСТЭРСТВА АДУКАЦЫІ РЭСПУБЛІКІ БЕЛАРУСЬ] \
+    #tr[Учреждение образования «БЕЛОРУССКИЙ ГОСУДАРСТВЕННЫЙ \ ТЕХНОЛОГИЧЕСКИЙ УНИВЕРСИТЕТ»][Установа адукацыі «БЕЛАРУСКІ ДЗЯРЖАЎНЫ \ ТЭХНАЛАГІЧНЫ УНІВЕРСІТЭТ»]
+  ]
+  #v(12pt)
+
+  #grid(
+    columns: (38mm, 1fr),
+    row-gutter: 0.35em,
+    tr[Факультет][Факультэт], underline(faculty),
+    tr[Кафедра][Кафедра], underline(department),
+    tr[Специальность][Спецыяльнасць], underline(specialty),
+  )
+
+  #v(1fr)
+  #align(center, bold(if title == auto {
+    tr[ПОЯСНИТЕЛЬНАЯ ЗАПИСКА КУРСОВОГО ПРОЕКТА][ТЛУМАЧАЛЬНАЯ ЗАПІСКА КУРСАВОГА ПРАЕКТА]
+  } else { title }))
+  #v(1fr)
+
+  #tr[по дисциплине][па дысцыпліне] «#discipline» \
+  #tr[Тема][Тэма] «#topic»
+
+  #v(2.6fr)
+
+  #bold(tr[Исполнитель][Выканаўца])
+  #grid(
+    columns: (1fr, 35mm, 10mm, 50mm),
+    row-gutter: 2pt,
+    [
+      #if student-sex == "male" { tr[студент][студэнт] } else if student-sex == "female" { tr[студентка][студэнтка] } else { panic("student-sex должен быть \"male\" или \"female\"") }
+      #course #tr[курса][курса] #group #tr[группы][групы]
+    ],
+    blank, [], student,
+    [], align(center, caption(tr[подпись, дата][подпіс, дата])), [], [],
+  )
+
+  #v(1fr)
+
+  #bold(tr[Руководитель][Кіраўнік])
+  #grid(
+    columns: (65mm, 1fr, 35mm, 10mm, 50mm),
+    row-gutter: 2pt,
+    filled(teacher-position), [], blank, [], teacher,
+    align(center, caption(tr[должность, учен. степень, ученое звание][пасада, вучоная ступень, вучонае званне])), [],
+    align(center, caption(tr[подпись, дата][подпіс, дата])), [], [],
+  )
+
+  #v(1.8fr)
+
+  #grid(
+    columns: (auto, 5mm, 1fr, 5mm, 35mm),
+    row-gutter: 0.6em,
+    tr[Допущен(а) к защите][Допушчаны(-ая) да абароны], [], blank, [], blank,
+    [], [], blank, [], blank,
+    [], [], blank, [], blank,
+    [], [], [], [], align(center, caption(tr[дата, подпись][дата, подпіс])),
+  )
+
+  #v(2fr)
+
+  #grid(
+    columns: (auto, 2mm, 1fr, 15mm),
+    tr[Курсовой проект защищен с оценкой][Курсавы праект абаронены з адзнакай],
+    [], blank, [],
+  )
+
+  #v(12pt)
+
+  #grid(
+    columns: (auto, 2mm, 35mm, 1fr, 25mm, 1fr, 45mm),
+    row-gutter: 2pt,
+    tr[Руководитель][Кіраўнік], [], blank, [], blank, [],
+    filled(teacher),
+    [], [], align(center, caption(tr[подпись][подпіс])), [],
+    align(center, caption(tr[дата][дата])), [],
+    align(center, caption(tr[инициалы и фамилия][ініцыялы і прозвішча])),
+  )
+
+  #v(2fr)
+  #align(center)[
+    #if city == auto { tr[Минск][Мінск] } else { city }
+    #if year == auto { datetime.today().display("[year]") } else { year }
+  ]
+];
+
+
 
 
 
