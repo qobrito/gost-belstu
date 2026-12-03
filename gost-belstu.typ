@@ -10,7 +10,6 @@
 // TODO: список использованных источников
 
 // TODO: styles-debug: сделать предупреждения для неправильно оформленных списков
-// TODO: styles-debug: сделать предупреждения для недостаточной заполненности страницы
 // TODO: styles-debug: сделать предупреждения для русской «и», «щ» и «ъ» при беларусском языке, и для беларусской «Ў» при русском языке
 
 
@@ -43,6 +42,13 @@
 #let spacing-gost-page-margin-right = 10mm;
 #let spacing-gost-page-margin-top = 20mm;
 #let spacing-gost-page-margin-bottom = 15mm;
+
+// последняя страница раздела должна быть заполнена не меньше чем на page-fill-last-min
+// TODO: перепроверить источник
+#let page-fill-last-min = 25%;
+// на остальных страницах раздела пустой низ высотой больше page-fill-max-empty считается пустотой
+// TODO: перепроверить источник
+#let page-fill-max-empty = 2 * (font-size + line-indent);
 
 
 // [ ]  8.3.1 Текст пояснительной записки разделяют на разделы и подразделы, а при необходимости – на пункты и подпункты в соответствии с ГОСТ 2.105 или ГОСТ 7.32.
@@ -720,6 +726,177 @@
 
 //---------- Отладка ----------//
 
+// Область-предупреждение для отладки: прямоугольник с рамкой, полупрозрачной заливкой и косыми
+// полосками, в левом верхнем углу которого стоит подпись message. Подпись лежит на непрозрачной
+// подложке, поэтому полоски и рамка её не перекрывают; если прямоугольник ниже подписи, подпись
+// ставится сразу под ним. Сам по себе прямоугольник занимает место как обычный блок, поэтому поверх
+// текста его рисуют через place, например:
+//   place(dx: 10mm, dy: 50mm, debug-warning-area(width: 100mm, height: 20mm)[тут что-то не так])
+// height – длина (не проценты): по ней решается, помещается ли подпись внутри.
+#let debug-warning-area(message, width: 100%, height: 2em, color: red) = context {
+  let pad = 2pt
+  let step = 6pt
+  let stripes = tiling(size: (step, step), line(start: (0pt, step), end: (step, 0pt), stroke: 0.75pt + color.transparentize(60%)))
+  let label = box(fill: white, inset: pad, {
+    set par(first-line-indent: 0pt, hanging-indent: 0pt, justify: false)
+    text(8pt, fill: color, weight: "regular", style: "normal", hyphenate: false, message)
+  })
+  let label-height = measure(label).height
+  let height = height.to-absolute()
+
+  block(width: width, height: height, breakable: false, spacing: 0pt, {
+    place(rect(width: 100%, height: 100%, stroke: none, fill: color.transparentize(85%)))
+    place(rect(width: 100%, height: 100%, stroke: none, fill: stripes))
+    place(rect(width: 100%, height: 100%, stroke: 1pt + color, fill: none))
+    if label-height + 4 * pad <= height {
+      place(top + left, dx: 2 * pad, dy: 2 * pad, label)
+    } else {
+      place(top + left, dy: height + pad, label)
+    }
+  })
+}
+
+// Текст содержимого без оформления (для подписей и metadata): «Введение», «3.5».
+#let debug-plain-text(it) = {
+  if it == none { "" }
+  else if type(it) == str { it }
+  else if type(it) != content { str(it) }
+  else if it.has("text") { debug-plain-text(it.text) }
+  else if it.has("children") { it.children.map(debug-plain-text).join() }
+  else if it.has("body") { debug-plain-text(it.body) }
+  else if it.func() == [ ].func() { " " }
+  else { "" }
+}
+
+// Проверка заполнения страниц (для styles-debug).
+//
+// Абзац, рисунок (вместе с листингом или таблицей в нём), список и выносная формула оборачиваются в
+// блок с метками (metadata) в начале и в конце. Метка в конце стоит внутри блока, поэтому остаётся на
+// той странице, где элемент кончился (метка сразу после элемента уехала бы на следующую страницу
+// вместе со следующим элементом). Обёртка вёрстку не меняет: интервалы у неё такие же, как у
+// элемента. Плавающие рисунки (placement), а также код и таблицы вне figure не отмечаются.
+#let belstu-gost_fill-mark-label = <belstu-gost_fill-mark>
+
+// строка на языке документа (в отличие от tr, вызывать только внутри context)
+#let belstu-gost_tr-str(ru, be) = if text.lang == "be" { be } else { ru }
+
+// what(it) – описание элемента для подписи «дальше: ...», вычисляется в контексте метки
+#let belstu-gost_fill-wrap(what, it, above: paragraph-spacing, below: paragraph-spacing) = block(breakable: true, above: above, below: below, {
+  context [#metadata((edge: "start", what: what(it))) #belstu-gost_fill-mark-label]
+  it
+  [#metadata((edge: "end")) #belstu-gost_fill-mark-label]
+})
+
+// описание рисунка: «рисунок 3.5», «листинг 2.1», «таблица 1.3»
+#let belstu-gost_figure-name(it) = {
+  let t = belstu-gost_tr-str
+  let name = if it.kind == image { t("рисунок", "малюнак") }
+    else if it.kind == table { t("таблица", "табліца") }
+    else if it.kind == raw { t("листинг", "лістынг") }
+    else { lower(debug-plain-text(it.supplement)) }
+  // номер в приложении собирается через context и в строку не превращается: тогда без номера
+  let number = if it.numbering == none { "" } else {
+    debug-plain-text(numbering(it.numbering, ..it.counter.at(it.location())))
+  }
+  if number == "" { name } else { name + " " + number }
+}
+
+// Вызывать внутри context на странице (в page.background или page.foreground).
+// Что нарисовать на фоне текущей страницы: пустой низ (если есть) и metadata с тем же описанием,
+// чтобы найти такие страницы без просмотра PDF:
+//   typst query main.typ "<belstu-gost_page-fill>" --field value
+// или по подписям в PDF:
+//   pdftotext main.pdf - | grep -E "(заполнена|пустой низ)"
+#let belstu-gost_page-fill-report() = {
+  let page-number = here().page()
+  let top = spacing-gost-page-margin-top
+  let bottom = page.height - spacing-gost-page-margin-bottom
+  let area-height = bottom - top
+  let left = spacing-gost-page-margin-left
+  let width = page.width - spacing-gost-page-margin-left - spacing-gost-page-margin-right
+
+  // проверяются только разделы: страницы до первого заголовка 1-го уровня (титульный лист) и
+  // страницы содержания пропускаются
+  let h1-pages = query(heading.where(level: 1)).map(h => h.location().page())
+  if h1-pages.len() == 0 or h1-pages.first() > page-number { return }
+  if query(outline.entry).any(e => e.location().page() == page-number) { return }
+
+  // элементы: начало и конец (страница, y); метки вложены друг в друга, как сами элементы
+  let elements = ()
+  let open = ()
+  for m in query(belstu-gost_fill-mark-label) {
+    let pos = m.location().position()
+    if m.value.edge == "start" {
+      open.push((page: pos.page, y: pos.y, what: m.value.what))
+    } else if open.len() > 0 {
+      let start = open.pop()
+      elements.push((..start, end-page: pos.page, end-y: pos.y))
+    }
+  }
+
+  if not elements.any(e => e.page <= page-number and e.end-page >= page-number) { return }
+
+  let last-page = calc.max(..elements.map(e => e.end-page))
+  let is-section-last = page-number == last-page or (page-number + 1) in h1-pages
+
+  // на последней странице раздела – линия минимального заполнения (page-fill-last-min)
+  if is-section-last {
+    let y = top + area-height * page-fill-last-min
+    place(line(stroke: 1pt + silver, start: (0%, y), end: (100%, y)))
+    place(dy: y, text(8pt, fill: silver)[#calc.round(page-fill-last-min / 1%) %])
+  }
+
+  // элемент, начатый на этой странице или раньше и кончившийся дальше, занимает страницу до низа
+  let is-full = elements.any(e => e.page <= page-number and e.end-page > page-number)
+  if is-full { return }
+
+  let end = calc.max(..elements.filter(e => e.end-page == page-number).map(e => e.end-y), top)
+  let fill = (end - top) / area-height
+
+  let t = belstu-gost_tr-str
+  let percent(x) = str(calc.round(x * 100)) + " %"
+  let empty-mm = str(calc.round((bottom - end).mm())) + " " + t("мм", "мм")
+
+  let report(kind, message, target, next) = {
+    place(dx: left, dy: end, debug-warning-area(width: width, height: target - end, message))
+    [#metadata((
+      page: page-number,
+      page-number: counter(page).get().first(),
+      kind: kind,
+      fill: calc.round(fill, digits: 2),
+      empty-mm: calc.round((bottom - end).mm(), digits: 1),
+      next: next,
+      message: message,
+    )) <belstu-gost_page-fill>]
+  }
+
+  if is-section-last {
+    let target = top + area-height * page-fill-last-min
+    if end < target {
+      report("section-last",
+        t("последняя страница раздела заполнена на ", "апошняя старонка раздзела запоўнена на ") + percent(fill)
+          + " (" + t("нужно не меньше ", "трэба не менш за ") + percent(page-fill-last-min / 100%) + ")",
+        target, none)
+    }
+  } else if bottom - end > page-fill-max-empty {
+    // первое, что стоит на следующей странице: заголовок или отмеченный элемент
+    let candidates = (
+      elements.filter(e => e.page == page-number + 1).map(e => (y: e.y, what: e.what))
+      + query(heading).filter(h => h.location().page() == page-number + 1).map(h => (
+        y: h.location().position().y,
+        what: t("заголовок", "загаловак") + " «" + debug-plain-text(h.body) + "»",
+      ))
+    ).sorted(key: c => c.y)
+    let next = if candidates.len() == 0 { none } else { candidates.first().what }
+    report("empty-bottom",
+      t("пустой низ ", "пусты ніз ") + empty-mm + " (" + t("заполнено ", "запоўнена ") + percent(fill) + ")"
+        + if next != none { "; " + t("дальше: ", "далей: ") + next },
+      bottom, next)
+  }
+}
+
+#let belstu-gost_page-fill-check() = context belstu-gost_page-fill-report()
+
 #let styles-debug(content, italize-latin: false, lang: "ru", fix-common-styling-issues: true) = {
 
   let thickness = 1pt
@@ -760,18 +937,8 @@
         #paragraph-indent.mm()mm
       ];
 
-      // центр рабочей области по горизонтали
-      let workarea-center = (100% - spacing-gost-page-margin-bottom - spacing-gost-page-margin-top) * 0.5  +  spacing-gost-page-margin-top;
-      place()[#{
-        line(
-          stroke: thickness + color-info,
-          start: (0%, workarea-center),
-          end: (100%, workarea-center),
-        );  
-      }];
-      place(dy: workarea-center)[
-        центр
-      ];
+      // недозаполненные страницы
+      belstu-gost_page-fill-check();
 
     }]
   );
@@ -809,7 +976,22 @@
 
   // стандартные стили
 
-  styles(content, italize-latin: italize-latin, lang: lang, fix-common-styling-issues: fix-common-styling-issues);
+  // метки для проверки заполнения страниц (belstu-gost_fill-wrap).
+  // Абзацы, рисунки и формулы оборачиваются здесь, снаружи styles: эти правила срабатывают последними
+  // и оборачивают сам элемент, а не отступы, которые добавляет к нему шаблон.
+  show par: it => belstu-gost_fill-wrap(it => belstu-gost_tr-str("абзац", "абзац"), it)
+  show figure: it => if it.placement != none { it } else { belstu-gost_fill-wrap(belstu-gost_figure-name, it) }
+  show math.equation.where(block: true): it => belstu-gost_fill-wrap(it => belstu-gost_tr-str("формула", "формула"), it, above: spacing-gost_any-equation, below: spacing-gost_equation-any)
+
+  // Списки шаблон рисует сам и исходный элемент не оставляет, поэтому их правило ставится внутрь
+  // styles: оно срабатывает раньше правил шаблона.
+  let list-marks(body) = {
+    show list: it => belstu-gost_fill-wrap(it => belstu-gost_tr-str("список", "спіс"), it)
+    show enum: it => belstu-gost_fill-wrap(it => belstu-gost_tr-str("список", "спіс"), it)
+    body
+  }
+
+  styles(list-marks(content), italize-latin: italize-latin, lang: lang, fix-common-styling-issues: fix-common-styling-issues);
 }
 
 
