@@ -9,6 +9,11 @@ curl -L -o gost-belstu.typ https://raw.githubusercontent.com/qobrito/gost-belstu
 
 модель для подражания: https://elib.belstu.by/bitstream/123456789/66626/3/%D0%9F%D0%BE%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%BE%20%D0%9A%D0%9F%20%D0%91%D0%93%D0%A2%D0%A3%202024.pdf
 
+схемы для записки: в git-репозитории шаблона (https://github.com/qobrito/gost-belstu) есть папка
+diagrams-kit/ – набор для схем (развёртывание, структурная, блок-схема по ГОСТ 19.701-90, варианты
+использования, ER). Схемы рисуются кодом на Python в SVG Times New Roman 12 пт и вставляются в Typst
+без масштаба функцией diagram из diagrams-kit/typst/figures.typ; см. diagrams-kit/GUIDE.md.
+
 */
 
 // TODO: проверить как правильно оформлять содержание (outline)
