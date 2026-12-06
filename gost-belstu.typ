@@ -26,6 +26,12 @@ diagrams-kit/ – набор для схем (развёртывание, стр
 #let default-font-name = "Times New Roman";
 #let font-size = 14pt;
 
+// из требований следует что нужно использовать именно times для набора формул, но моя версия times не дружит с формулами, поэтому использую заглушки,
+// TODO: разобраться с шрифтом формул
+#let math-font-names = ("TeX Gyre Termes Math", "New Computer Modern Math", default-font-name);
+// размер индексов в формулах (8.13)
+#let math-index-size = 9pt;
+
 // размер заголовков
 #let font-heading-size = font-size;
 
@@ -295,8 +301,23 @@ diagrams-kit/ – набор для схем (развёртывание, стр
 
   //---------- Формулы ----------//
 
-  // TODO: каким-то образом нужно сделать так, чтобы шрифт формул был в Times New Roman
-  show math.equation: set text(font: "New Computer Modern Math")
+  show math.equation: set text(font: math-font-names)
+  // индексы размером math-index-size (8.13); нижние индексы курсивом
+  // (латиница в формулах и так курсивом, а это делает курсивом и кириллицу в кавычках: F_"ор")
+  show math.attach: it => {
+    let mark = metadata("gost-math-index")
+    let is-done(x) = x == none or (x.func() == [].func() and x.children.len() > 0 and x.children.first() == mark)
+    let keys = ("t", "b", "tr", "br").filter(k => it.at(k, default: none) != none)
+    if keys.all(k => is-done(it.at(k))) { return it }
+    let fields = it.fields()
+    let base = fields.remove("base")
+    for k in keys {
+      let style = if k in ("b", "br") { (style: "italic") } else { (:) }
+      // math.display: иначе Typst дополнительно уменьшает индекс (~74 %)
+      fields.insert(k, [#mark#math.display(text(size: math-index-size, ..style, fields.at(k)))])
+    }
+    math.attach(base, ..fields)
+  }
   show math.equation.where(block: true): set block(above: spacing-gost_any-equation, below: spacing-gost_equation-any)
   show math.equation: set math.equation(numbering: n => context {
     // в разделе с ненумерованным заголовком (Введение, Заключение и т.п.)
@@ -1696,7 +1717,10 @@ with `#par(first-line-indent: ...)`.
 )
 ```
 
-### Latin variables in italic (supervisor)
+### Latin variables in italic (8.8.6)
+
+> Для однозначности восприятия символов в формулах все переменные,
+> обозначенные буквами латинского алфавита, выделяются курсивом.
 
 All Latin variables are italic, ordinary Latin text is not:
 
@@ -1711,6 +1735,8 @@ All Latin variables are italic, ordinary Latin text is not:
 ### Other rules
 
 - Cyrillic subscripts and units in math go in quotes: `F_"ор"`, `"м"^2`.
+  The template sets indices to 9 pt (8.13) and subscripts in italic itself:
+  do not add `text(...)` or `italic(...)` to them.
 - **Decimal numbers inside math go in quotes**: `"1,50"`. Unquoted `1,50` is
   typeset as «1, 50» with a space after the comma.
 - Use symbols from the relevant standards, otherwise those accepted in the
