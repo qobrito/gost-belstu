@@ -148,7 +148,7 @@ diagrams-kit/ – набор для схем (развёртывание, стр
 
   // TODO: проверять, есть ли символ двоеточия перед списком
   // TODO: проверять, не заканчивается ли раздел списком или figure
-  // TODO: проверять, стоит ли ссылка на источник именно в конце предложения, а не в его середине
+  // TODO: проверять, стоит ли ссылка на источник именно в конце предложения, перед точкой, а не в его середине (руководитель)
 
   body
 }
@@ -1666,8 +1666,15 @@ Use `gost.style-number` for computed values in the text:
 
 - Every definition, formula, equation and reference value taken from a source
   needs a citation.
-- Citation: source number in square brackets **at the end of the statement**:
-  «…приведен в работе [8]». With a page, table or formula:
+- Every technology (language, protocol, format, standard, library, framework,
+  tool, platform) needs a citation **at its first mention** in the text,
+  starting from the introduction (supervisor).
+- Citation: source number in square brackets **at the end of the sentence,
+  before the full stop** (supervisor), never in the middle next to the term:
+  «…на языке C с браузерной частью на JavaScript, HTML и CSS [5–8].», not
+  «…на языке C [5] с браузерной частью на JavaScript [6]…». Several sources of
+  one sentence go together, in order of mention (`@a @b @c.` gives «[1–3].»).
+  In a list item the citation goes before its «;» or «.». With a page, table or formula:
   «…по [8] с. 28», «…в справочнике [6] таблица 2.8», «…по [8] формула (19)».
 - Use Typst citations (`@key`) with a `bibliography(...)`.
 - When the text names a normative document by code (e.g. «ТКП 424»), no extra
@@ -1893,6 +1900,8 @@ Each section (level-1 heading) starts on a new page. Check the compiled PDF:
 - [ ] Every figure, table, appendix and source is referenced in the text;
       references come before the object.
 - [ ] Every borrowed formula, value and definition has a «[n]» citation.
+- [ ] Every technology has a citation at its first mention.
+- [ ] Every citation stands at the end of its sentence, right before the full stop.
 - [ ] Every formula is followed by «где» and a symbol list (unless the symbols
       were already explained), written with `gost.where`.
 - [ ] Latin variables are in math mode (italic); Latin names are plain text.
