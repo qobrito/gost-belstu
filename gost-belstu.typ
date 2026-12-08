@@ -179,7 +179,7 @@ diagrams-kit/ – набор для схем (развёртывание, стр
   par(first-line-indent: 0pt, hanging-indent: w)[#box(width: w, word)#defs.pos().join(linebreak())]
 }
 
-#let styles(content, italize-latin: false, lang: "ru", fix-common-styling-issues: true) = {
+#let styles(content, italize-latin: false, lang: "ru", fix-common-styling-issues: true, figure-frame: true) = {
 
 
   //---------- Общее ----------//
@@ -466,6 +466,32 @@ diagrams-kit/ – набор для схем (развёртывание, стр
 
   // Замена стандартного «Рис.» на «Рисунок»
   show figure.where(kind: image): set figure(supplement: tr[Рисунок][Малюнак]);
+
+  // Рисунок с белым фоном берётся в чёрную рамку
+  let has-image(c) = {
+    if type(c) != std.content { return false }
+    if c.func() == image { return true }
+    let f = c.fields()
+    for k in ("children", "body", "child") {
+      let v = f.at(k, default: none)
+      if type(v) == array and v.any(has-image) { return true }
+      if type(v) == std.content and has-image(v) { return true }
+    }
+    false
+  }
+  show figure.where(kind: image): it => if not figure-frame { it } else if has-image(it.body) {
+    show image: im => block(stroke: 0.5pt + black, spacing: 0pt, im)
+    it
+  } else if it.placement != none { it } else {
+    prev-heading.update(none)
+    v(spacing-gost_any-figure - 6pt)
+    align(center, block(breakable: false, {
+      box(stroke: 0.5pt + black, inset: 6pt, it.body)
+      v(it.gap, weak: true)
+      it.caption
+    }))
+    v(spacing-gost_figure-any - 6pt)
+  }
 
 
   //---------- Таблицы ----------//
@@ -940,7 +966,7 @@ diagrams-kit/ – набор для схем (развёртывание, стр
 
 #let belstu-gost_page-fill-check() = context belstu-gost_page-fill-report()
 
-#let styles-debug(content, italize-latin: false, lang: "ru", fix-common-styling-issues: true) = {
+#let styles-debug(content, italize-latin: false, lang: "ru", fix-common-styling-issues: true, figure-frame: true) = {
 
   let thickness = 1pt
 
@@ -1034,7 +1060,7 @@ diagrams-kit/ – набор для схем (развёртывание, стр
     body
   }
 
-  styles(list-marks(content), italize-latin: italize-latin, lang: lang, fix-common-styling-issues: fix-common-styling-issues);
+  styles(list-marks(content), italize-latin: italize-latin, lang: lang, fix-common-styling-issues: fix-common-styling-issues, figure-frame: figure-frame);
 }
 
 
@@ -1803,6 +1829,12 @@ Placed right after the text, figure or inside the table they refer to,
 - Caption: write only the title («Монтажная схема прибора»), capital first
   letter, **no full stop**.
 - Legend (подрисуночный текст) goes above the caption: «1 – блок А; 2 – блок Б».
+- Every figure is framed in a thin black line (supervisor: pictures on a white
+  background are framed). The template does it: each `image` inside a figure
+  gets its own frame (subfigures «а», «б» each have one, their labels stay
+  outside), a figure without images (e.g. a directory tree typed as text) is
+  framed as a whole with a small margin. Do not draw frames yourself. Turn it
+  off with `gost.styles(it, figure-frame: false)`.
 - In your images: labels are 12 pt; position and curve labels are italic
   digits.
 - Charts: each curve is labelled with a digit, not with colours or markers.
