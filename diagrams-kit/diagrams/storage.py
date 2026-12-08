@@ -61,12 +61,17 @@ def end(s, p, d, kind):
         s.polyline([(px + nx * a, py + ny * a), tip, (px - nx * a, py - ny * a)], check=False)
 
 
-def link(s, pts, a_kind, b_kind):
-    s.polyline(pts, hops=True)
+def tree(s, src, trunk_x, targets, src_kind="one"):
+    """Связь одного поля (PK) с несколькими (FK): от строки поля src отрезок до общей вертикали trunk_x,
+    от неё – ветка к строке каждого поля targets [(x, y, kind)]. Линия начинается и кончается ровно
+    у строки своего поля: руководитель требует, чтобы было видно, от какого поля к какому идёт связь."""
     sgn = lambda v: (v > 0) - (v < 0)
-    for (p, q), kind in (((pts[0], pts[1]), a_kind), ((pts[-1], pts[-2]), b_kind)):
-        assert abs(q[0] - p[0]) + abs(q[1] - p[1]) >= END, f"короткий участок у таблицы {p} → {q}: значок ляжет на изгиб"
-        end(s, p, (sgn(q[0] - p[0]), sgn(q[1] - p[1])), kind)
+    ys = [src[1]] + [t[1] for t in targets]
+    for p, kind in [(src, src_kind)] + [((x, y), k) for x, y, k in targets]:
+        assert abs(trunk_x - p[0]) >= END, f"короткий участок у таблицы {p}: значок ляжет на изгиб"
+        s.polyline([p, (trunk_x, p[1])], hops=True)
+        end(s, p, (sgn(trunk_x - p[0]), 0), kind)
+    s.polyline([(trunk_x, min(ys)), (trunk_x, max(ys))], hops=True)
 
 
 def draw():
@@ -93,30 +98,22 @@ def draw():
 
     tools = table(s, X3, Y, "tools", [
         ("PK", "name"), ("", "description"), ("", "command"), ("", "command_sh"), ("", "builtin"),
-        ("", "exec_timeout_sec"), ("", "admin_only"), ("", "hidden"), ("", "pending"), ("FK", "proposed_by")], TW=TW3)
-    py = bottom(Y, 10) + 40
-    table(s, X3, py, "tools.params", [
+        ("", "exec_timeout_sec"), ("", "admin_only"), ("", "hidden")], TW=TW3)
+    py = bottom(Y, 8) + 40
+    params = table(s, X3, py, "tools.params", [
         ("PK,FK", "tool"), ("PK", "name"), ("", "type"), ("", "description"), ("", "default"), ("", "overrides")], TW=TW3)
 
-    # users – tokens, sessions, hidden_tools: дорожки между первой и второй колонками
+    # users.name – поле user в tokens, sessions, blocked_tools, hidden_tools
     L = X1 + TW
-    link(s, [(X2, users(0)), (X2 - 40, users(0)), (X2 - 40, tokens(1)), (L, tokens(1))], "one", "zero_many")
-    link(s, [(X2, users(2)), (X2 - 52, users(2)), (X2 - 52, sessions(1)), (L, sessions(1))], "one", "zero_many")
-    link(s, [(X2, users(3)), (X2 - 28, users(3)), (X2 - 28, hidden(0)), (X2, hidden(0))], "one", "zero_many")
-    # users – blocked_tools: прямо вниз
-    link(s, [(X2 + TW / 2, bottom(Y, 4)), (X2 + TW / 2, by)], "one", "zero_many")
-    # tools – blocked_tools, hidden_tools, local_hidden_tools: дорожки между второй и третьей колонками.
-    # Чем ниже таблица, тем дальше от неё дорожка: тогда горизонтали не пересекают чужие вертикали.
+    tree(s, (X2, users(0)), X2 - 40, [
+        (L, tokens(1), "zero_many"), (L, sessions(1), "zero_many"),
+        (X2, blocked(0), "zero_many"), (X2, hidden(0), "zero_many")])
+    # tools.name – поле tool в blocked_tools, hidden_tools, local_hidden_tools
     R = X2 + TW
-    link(s, [(X3, tools(0)), (R + 34, tools(0)), (R + 34, blocked(1)), (R, blocked(1))], "one", "zero_many")
-    link(s, [(X3, tools(2)), (R + 50, tools(2)), (R + 50, hidden(1)), (R, hidden(1))], "one", "zero_many")
-    link(s, [(X3, tools(5)), (R + 66, tools(5)), (R + 66, local_hidden(0)), (R, local_hidden(0))], "one", "zero_one")
-    # tools – params
-    link(s, [(X3 + TW3 / 2, bottom(Y, 10)), (X3 + TW3 / 2, py)], "one", "zero_many")
-    # users – tools.proposed_by (предложение через propose_tool): поверху и справа
-    top = 8
-    link(s, [(X2 + TW - 30, Y), (X2 + TW - 30, top), (X3 + TW3 + 28, top), (X3 + TW3 + 28, tools(9)),
-             (X3 + TW3, tools(9))], "zero_one", "zero_many")
+    tree(s, (X3, tools(0)), R + 50, [
+        (R, blocked(1), "zero_many"), (R, hidden(1), "zero_many"), (R, local_hidden(0), "zero_one")])
+    # tools.name – tools.params.tool: справа от таблиц
+    tree(s, (X3 + TW3, tools(0)), X3 + TW3 + 28, [(X3 + TW3, params(0), "zero_many")])
 
     s.h = max(bottom(py, 6), bottom(ly, 2), bottom(sy, 3)) + 4
     s.save("storage", rotated=True)
