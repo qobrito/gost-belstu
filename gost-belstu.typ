@@ -98,6 +98,9 @@ diagrams-kit/ – набор для схем (развёртывание, стр
 #let spacing-gost_any-figure = 14pt;
 #let spacing-gost_figure-any = 14pt;
 
+// Размер шрифта подписей изображений figure.caption: рисунков, таблиц, листингов и т.д.
+#let caption-size = 12pt;
+
 // Толщина линий таблицы.
 // TODO: проверить, какая толщина линий таблиц требуется (Положение её не указывает);
 // сейчас 1pt, как у таблиц Typst по умолчанию
@@ -453,6 +456,7 @@ diagrams-kit/ – набор для схем (развёртывание, стр
 
   // В подписях (caption) слова не переносятся: перенос строки только между словами
   show figure.caption: set text(hyphenate: false)
+  show figure.caption: set text(caption-size)
 
   // 8.9.6 Иллюстрации отделяются от текста отступом 14 пт.
   // Плавающий рисунок (figure(placement: top/bottom/auto)) уходит наверх или вниз
