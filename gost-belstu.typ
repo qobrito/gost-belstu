@@ -876,7 +876,7 @@ diagrams-kit/ – набор для схем (развёртывание, стр
       table.cell(colspan: ncols, stroke: none, inset: 0pt, align: left, context {
         let loc = fig.location()
         if loc.page() < here().page() {
-          set text(font-size)
+          set text(caption-size)
           // номер x.y так же, как в подписи этой таблицы
           let num = numbering(fig.numbering, ..counter(figure.where(kind: table)).at(loc))
           block(inset: (bottom: spacing-gost_table-continuation))[#tr[Продолжение таблицы][Працяг табліцы] #num]
