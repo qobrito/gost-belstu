@@ -730,6 +730,7 @@ diagrams-kit/ – набор для схем (развёртывание, стр
 // выравниванием по центру.
 // Приложения обозначаются прописными буквами русского алфавита (за исключением Ё, З, Й, О, Ч, Ь, Ы, Ъ). Например, ПРИЛОЖЕНИЕ А.
 
+// deprecated
 #let show-appendices(additional-elements: ()) = {
 
   let appendix-symbols = "АБВГДЕЖИКЛМНПРСТУФХЦШЩЭЮЯ".clusters()
@@ -754,32 +755,12 @@ diagrams-kit/ – набор для схем (развёртывание, стр
     text(font: default-font-name)[(#get-appendix-symbol(appendix - 1).#n)]
   })
 
-  // если всего одно приложение, то подпись должна быть сверху
-  // TODO: проверить какой именно numbering должен быть, если всего один элемент в приложении
-  let figure-style;
-  if additional-elements.len() == 1 {
-    figure-style = (body) => {
-      show figure: set block(breakable: true)
-      set figure(numbering: n => context {
-        let appendix = appendix-counter.get().first()
-        [#get-appendix-symbol(appendix - 1).#n]
-      })
-      show figure: set figure.caption(position: top)
-      body
-    }
-  }
-  else {
-    figure-style = (body) => {
-      show figure: set block(breakable: true)
-      set figure(numbering: n => context {
-        let appendix = appendix-counter.get().first()
-        [#get-appendix-symbol(appendix - 1).#n]
-      })
-      body
-    }
-  }
-  
-  show: figure-style;
+  // Подпись всегда под рисунком (8.9.7), в том числе когда в приложении один элемент.
+  show figure: set block(breakable: true)
+  set figure(numbering: n => context {
+    let appendix = appendix-counter.get().first()
+    [#get-appendix-symbol(appendix - 1).#n]
+  })
 
   context {
     let appendix = appendix-counter.get().first()
@@ -796,6 +777,89 @@ diagrams-kit/ – набор для схем (развёртывание, стр
   additional-elements.join()
 }
 
+
+// Вид скрытой «фигуры», на которую ссылаются @метка приложения. Сама она ничего не выводит.
+#let appendix-kind = "gost-belstu_appendix"
+
+// Все приложения одним вызовом (8.12). Каждый элемент items – одно приложение:
+//
+//   (label: <app-code>, title: [Исходный код программы], body: (figure(...), figure(...)))
+//
+// - label – метка для ссылок из текста: «в приложении @app-code[]» выводит «в приложении А»,
+//   а @app-code – «приложение А». Буквы считаются сами, поэтому при добавлении приложения
+//   ссылки в тексте не нужно править;
+// - title – заголовок под «ПРИЛОЖЕНИЕ А», с прописной буквы, без точки (8.12.2);
+// - body – содержимое: один элемент или массив элементов.
+//
+// Элемент items может быть и просто содержимым – тогда это приложение без метки и заголовка.
+// TODO(следующая мажорная версия): title обязателен (8.12.2), убрать значение по умолчанию
+// и приложения из одного содержимого без заголовка.
+//
+#let appendices(..items) = {
+  let letters = "АБВГДЕЖИКЛМНПРСТУФХЦШЩЭЮЯ".clusters()
+  let items = items.pos().map(it => if type(it) == dictionary { it } else { (body: it) })
+  for it in items {
+    for k in it.keys() {
+      assert(k in ("label", "title", "body"),
+        message: "appendices: неизвестное поле «" + k + "», допустимы label, title, body")
+    }
+  }
+  assert(items.len() <= letters.len(),
+    message: "appendices: приложений больше, чем букв (" + str(letters.len()) + ")")
+
+  // у приложений с меткой проверяется, что на каждое есть ссылка (@метка) и что они
+  // идут в порядке первых ссылок на них (8.12.1). Нарушение – ошибка компиляции.
+  context {
+    let labels = items.filter(it => "label" in it).map(it => it.label)
+    // метки приложений в порядке первой ссылки на каждую
+    let first = ()
+    for r in query(ref) {
+      if r.target in labels and r.target not in first { first.push(r.target) }
+    }
+    let missing = labels.filter(l => l not in first)
+    assert(missing.len() == 0,
+      message: "appendices: нет ссылок в тексте на " + missing.map(str).join(", ") + " (8.12.1)")
+    assert(first == labels,
+      message: "appendices: приложения должны идти в порядке первых ссылок на них (8.12.1): "
+        + first.map(str).join(", "))
+}
+
+  show figure.where(kind: appendix-kind): none
+
+  for (i, it) in items.enumerate() {
+    let L = letters.at(i)
+    let title = it.at("title", default: none)
+    let body = it.at("body", default: none)
+    if type(body) == array { body = body.join() }
+    let word = tr[ПРИЛОЖЕНИЕ][ДАДАТАК]
+    [
+      // 8.12.2: с нового листа, «ПРИЛОЖЕНИЕ А» по центру, ниже отдельной строкой заголовок.
+      // Своё оформление вместо правила заголовков первого уровня: две строки разного начертания.
+      #show heading.where(level: 1): h => {
+        pagebreak(weak: true)
+        block(width: 100%, below: spacing-gost_h1-any + paragraph-spacing, align(center, {
+          text(weight: "bold")[#word #L]
+          // заголовок обычным начертанием, как в образце руководителя (стиль heading делает его полужирным)
+          if title != none { linebreak(); text(weight: "regular", title) }
+        }))
+      }
+      // рисунки, таблицы, листинги и формулы нумеруются буквой приложения: А.1, (А.1)
+      #for k in (image, table, raw) { counter(figure.where(kind: k)).update(0) }
+      #counter(math.equation).update(0)
+      #set figure(numbering: n => L + "." + str(n))
+      #show math.equation: set math.equation(numbering: n => text(font: default-font-name)[(#L.#n)])
+      #show figure: set block(breakable: true)
+      // в содержании: «ПРИЛОЖЕНИЕ А Заголовок» (7.3.3)
+      #heading(level: 1, numbering: none, if title == none [#word #L] else [#word #L #title])
+      #if "label" in it {
+        let target = figure(kind: appendix-kind, supplement: tr[приложение][дадатак],
+          numbering: _ => L, outlined: false, [])
+        [#target#it.label]
+      }
+      #body
+    ]
+  }
+}
 
 //---------- Отладка ----------//
 
@@ -1565,7 +1629,7 @@ Structural elements, in exactly this order:
 5. Main part: numbered sections
 6. Заключение
 7. Список использованных источников
-8. Приложения (if needed) — `gost.show-appendices(...)`
+8. Приложения (if needed) — `gost.appendices(...)`
 
 The text part (without appendices) should not exceed **30 pages** (7.4).
 
@@ -1926,15 +1990,34 @@ Each section (level-1 heading) starts on a new page. Check the compiled PDF:
 ## Appendices (7.3.8, 8.12)
 
 ```typst
-#gost.show-appendices(additional-elements: (
-  [Исходный код программы],   // appendix title
-  figure(raw(read("main.c"), lang: "c", block: true), caption: [Листинг]),
-))
+#gost.appendices(
+  (label: <app-code>, title: [Исходный код программы],
+   body: figure(raw(read("main.c"), lang: "c", block: true), caption: [Главная функция программы])),
+  (label: <app-ui>, title: [Экранные формы], body: (
+    figure(image("login.png"), caption: [Страница входа]),
+    figure(image("tools.png"), caption: [Страница «Инструменты»]),
+  )),
+)
 ```
 
-- Every appendix must be referenced in the text; appendices go in order of
-  reference.
-- The title is in sentence case, without a full stop.
+- One call for all appendices; each item is one appendix: `label`, `title`,
+  `body` (one element or an array).
+- Every appendix has a title (8.12.2): it is printed under «ПРИЛОЖЕНИЕ А» in
+  regular weight and goes to the outline as «ПРИЛОЖЕНИЕ А Title». Sentence
+  case, no full stop.
+- Refer to appendices only by label, never by a hand-written letter:
+  `в приложении @app-code[]` gives «в приложении А», `@app-code` gives
+  «приложение А». Letters follow the order of the items.
+- Every appendix must be referenced in the text, and appendices go in order of
+  their first reference (8.12.1). `appendices` checks both for labelled items
+  and stops compilation otherwise (`check-order: false` turns it off).
+- Write references in full, not in parentheses: «Листинг представлен в
+  приложении @app-code[]», not «(приложение А, листинг А.1)» (supervisor).
+- Each listing is its own appendix, not «Листинг Д.1, Д.2» in one appendix
+  (supervisor). Figures on one topic may share an appendix.
+- Captions are always below the figure, also in a one-element appendix (8.9.7).
+- `show-appendices` (one appendix per call, title passed by hand) is
+  deprecated; do not use it in new reports.
 
 ## Checklist before finishing
 
