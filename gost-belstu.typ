@@ -214,9 +214,11 @@ diagrams-kit/ – набор для схем (развёртывание, стр
 
   //---------- Содержание ----------//
   
+  // Страница (страницы) содержания не нумеруется но счётчик страниц идёт, поэтому следующая страница получает номер с учётом содержания.
+  // page() сам начинает и заканчивает страницу, поэтому разрыв перед введением не удваивается.
   show outline: it => {
     show heading: set align(center)
-    it
+    page(numbering: none, it)
   }
 
   // Многострочная строка содержания: отступ по уровню вложенности только у первой
@@ -1508,8 +1510,7 @@ Structural elements, in exactly this order:
 
 1. Титульный лист — `gost.simple-title-page-belstu(...)`
 2. Задание на курсовой проект / курсовую работу
-3. Оглавление — `#outline()`; in a course project or course paper it is
-   **always on page 3**, however many pages come before it (supervisor)
+3. Оглавление — `#outline()`; in a course project or course paper; the outline pages themselves carry no page number (supervisor), the template does this
 4. Введение
 5. Main part: numbered sections
 6. Заключение
