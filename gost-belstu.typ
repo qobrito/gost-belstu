@@ -182,6 +182,258 @@ diagrams-kit/ – набор для схем (развёртывание, стр
   par(first-line-indent: 0pt, hanging-indent: w)[#box(width: w, word)#defs.pos().join(linebreak())]
 }
 
+//---------- Стиль списка использованных источников (CSL) ----------//
+
+// 7.3.7 Список источников нумеруется арабскими цифрами без точки и печатается с абзацного
+// отступа (перенесённые строки – от левого поля).
+//
+// Это стиль gost-r-7-0-5-2008-numeric из репозитория стилей CSL
+// (https://github.com/citation-style-language/styles, автор Yurkin Maxim и др.,
+// лицензия CC BY-SA 3.0 – она действует на этот блок, а не на весь шаблон).
+// Изменения gost-belstu (помечены в XML комментариями «gost-belstu:»):
+// - убран second-field-align: записи выводятся обычными абзацами;
+// - номер без точки (7.3.7), перед ним невидимый символ U+2063: правило в styles()
+//   заменяет его абзацным отступом;
+// - «Фамилия, И. О.» в заголовке записи и разделитель областей «. – », как в образце
+//   Положения (приложение Е, ГОСТ 7.1).
+#let bibliography-style = bytes(```xml
+<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" demote-non-dropping-particle="sort-only" page-range-format="expanded" default-locale="ru-RU">
+  <info>
+    <title>gost-belstu: GOST R 7.0.5-2008 (numeric), BSTU</title>
+    <id>gost-belstu-numeric</id>
+    <link href="http://www.zotero.org/styles/gost-r-7-0-5-2008-numeric" rel="self"/>
+    <link href="http://protect.gost.ru/document.aspx?control=7&amp;id=173511" rel="documentation"/>
+    <author>
+      <name>Yurkin Maxim</name>
+      <email>yurkin@gmail.com</email>
+      <uri>http://sites.google.com/site/yurkin/</uri>
+    </author>
+    <contributor>
+      <name>Andrew Voynov</name>
+      <uri>https://codeberg.org/Andrew15-5</uri>
+    </contributor>
+    <contributor>
+      <name>gost-belstu (изменения под Положение о КП БГТУ 2024, 7.3.7)</name>
+    </contributor>
+    <category citation-format="numeric"/>
+    <category field="generic-base"/>
+    <summary>This style is independent from style "GOST-R-7.0.5-2008", and the main difference is that this is numeric, contrary to author-date. The structure of these two styles is also very different. !!! IMPORTANT !!! Citations are numeric, order of bibliography is in order of citations, default locale is "ru-RU".
+
+    Стиль основан на ГОСТ Р 7.0.5-2008 и ГОСТ 7.1.2003. Основная проблема сейчас &#8212; это локализация терминов (С., Т., под ред., и др. ... или соответственно P., Vol., ed., et al.). В принципе это работает и контролируется полем  default-locale (выше, во второй строчке). Для русского надо заменить на "ru-RU". Это определяет одни настройки для всей библиографии. Однако, идеальное решение &#8212; это выбирать язык локализации терминов в зависимости от языка записи (как и предписывает ГОСТ). Это невозможно сделать в рамках Zotero 4.0 и CSL 1.0, но уже сейчас что-то можно сделать в рамках MultiLingual Zotero &#8212; см. например http://forums.zotero.org/discussion/18482/multilingual-zotero-fields-and-csl-variables. Typst позволяет изменять локаль библиографии и цитат, используя поле lang элемента text.
+
+    И последнее, патенты по умолчанию представлены как USA, поскольку в CSL 1.0 нет переменной, соответствующей полю country в базе Zotero 4.0+. Надеюсь, это будет исправлено в будущих версиях.</summary>
+    <published>2010-03-22T10:40:00+06:00</published>
+    <updated>2025-09-29T20:34:00+00:00</updated>
+    <rights license="http://creativecommons.org/licenses/by-sa/3.0/">This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License</rights>
+  </info>
+  <!-- Local terms -->
+  <locale>
+    <terms>
+      <!-- В русской литературе встречается как "номер", так и "выпуск", а иногда и то, и то. При этом в Zotero есть только одно поле issue. В ГОСТ рекомендуется использовать то обозначение (№ или вып.), которое используется в самом документе. Но это сделать нереально, поэтому везде (при любом языке) используем №. -->
+      <term name="issue" form="symbol">№</term>
+    </terms>
+  </locale>
+  <locale xml:lang="en">
+    <terms>
+      <term name="online">electronic resource</term>
+      <!-- not exactly the correct term, but the most suitable one -->
+      <term name="letter" form="short">pat.</term>
+      <!-- using completely irrelevant term to localize "pat." -->
+      <term name="editor" form="verb-short">ed.</term>
+      <term name="translator" form="verb-short">trans.</term>
+    </terms>
+  </locale>
+  <locale xml:lang="ru">
+    <terms>
+      <term name="online">электронный ресурс</term>
+      <term name="letter" form="short">пат.</term>
+      <!-- Английские варианты следующих терминов в ГОСТ не указаны, поэтому в английской локали (выше) остаются те, что есть по-умолчанию. -->
+      <term name="accessed">дата обращения</term>
+      <term name="editor" form="verb-short">под ред.</term>
+      <!-- Поскольку порядковые числительные используются только для "изд.", то достаточно одного простого определения, но в принципе это должно полностью определяться локалью, включая род терминов. -->
+      <term name="ordinal">-е</term>
+    </terms>
+  </locale>
+  <!-- Macros -->
+  <macro name="editor-translator">
+    <names variable="editor translator" delimiter="; ">
+      <label form="verb-short" suffix=" "/>
+      <name name-as-sort-order="all" sort-separator=" " initialize-with=". " delimiter=", " delimiter-precedes-last="always"/>
+    </names>
+  </macro>
+  <macro name="author">
+    <!-- gost-belstu: «Фамилия, И. О.» – запятая после фамилии, как в образце Положения (ГОСТ 7.1) -->
+    <names variable="author">
+      <name name-as-sort-order="all" sort-separator=", " initialize-with=". " delimiter=", " delimiter-precedes-last="always"/>
+    </names>
+  </macro>
+  <macro name="title">
+    <choose>
+      <if type="webpage post-weblog" match="any">
+        <!-- Adds "[Electronic resource]" or Russian equivalent after the title. -->
+        <text variable="title" suffix=" "/>
+        <text term="online" text-case="capitalize-first" prefix="[" suffix="]"/>
+      </if>
+      <else>
+        <text variable="title"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="edition">
+    <choose>
+      <if is-numeric="edition">
+        <group delimiter=" ">
+          <number variable="edition" form="ordinal"/>
+          <text term="edition" form="short"/>
+        </group>
+      </if>
+      <else>
+        <text variable="edition"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="type-number">
+    <!-- Document type and number (thesis, patent, report, thesis, manuscript, ...) -->
+    <choose>
+      <if type="patent">
+        <text term="letter" form="short"/>
+        <!-- USA should be replaced by country variable when supported by CSL. However, it is not clear how it will be localized. -->
+        <text variable="number" prefix=" " suffix=" USA"/>
+      </if>
+      <else>
+        <!-- This is used for entries like 'Report', 'PhD thesis', 'submitted to ...' (for manuscripts). -->
+        <group delimiter=" ">
+          <text variable="genre"/>
+          <text variable="number"/>
+        </group>
+      </else>
+    </choose>
+  </macro>
+  <macro name="container">
+    <choose>
+      <!-- Special field for short form of container title is only available for journal papers. However, Word plugin (and potentially other CSL processors) has the option to automatically abbreviate (all) container titles. In most cases (other than journal papers) that is not desirable. Unfortunately, testing for variable="container-title-short" does not help, since the above option effectively creates this variable (probably, this can be considered as a bug of CSL processor). So we use abbreviated titles (either manual or automatic) only for journal papers. -->
+      <if type="article-journal">
+        <text variable="container-title" form="short"/>
+      </if>
+      <else>
+        <text variable="container-title"/>
+      </else>
+    </choose>
+  </macro>
+  <macro name="publisher">
+    <!-- Includes place. -->
+    <group delimiter=": ">
+      <text variable="publisher-place"/>
+      <text variable="publisher"/>
+    </group>
+  </macro>
+  <macro name="issued-year">
+    <date variable="issued">
+      <date-part name="year"/>
+    </date>
+  </macro>
+  <macro name="locators">
+    <!-- Volume and issue -->
+    <group delimiter=", ">
+      <group delimiter=" ">
+        <text term="volume" form="short" text-case="capitalize-first"/>
+        <text variable="volume"/>
+      </group>
+      <group delimiter=" ">
+        <text term="issue" form="symbol"/>
+        <text variable="issue"/>
+      </group>
+    </group>
+  </macro>
+  <macro name="page">
+    <!-- It is assumed that fields "page" and "# of Pages" do not exist simultaneously. -->
+    <group delimiter=" ">
+      <label variable="page" form="short" text-case="capitalize-first" plural="never"/>
+      <text variable="page"/>
+    </group>
+    <group delimiter=" ">
+      <text variable="number-of-pages"/>
+      <text term="page" form="short"/>
+    </group>
+  </macro>
+  <macro name="access">
+    <!-- Only for webpages and post-weblogs. -->
+    <choose>
+      <if type="webpage post-weblog" match="any">
+        <choose>
+          <if variable="URL">
+            <text variable="URL" prefix="URL: "/>
+            <group prefix=" (" suffix=")" delimiter=": ">
+              <text term="accessed"/>
+              <!-- Localized date is not used here, since we prefer the Russian date style for entries of all languages. -->
+              <date variable="accessed">
+                <date-part name="day" suffix="." form="numeric-leading-zeros"/>
+                <date-part name="month" suffix="." form="numeric-leading-zeros"/>
+                <date-part name="year"/>
+              </date>
+            </group>
+          </if>
+        </choose>
+      </if>
+    </choose>
+  </macro>
+  <!-- Citation -->
+  <citation collapse="citation-number">
+    <sort>
+      <key variable="citation-number"/>
+    </sort>
+    <layout prefix="[" suffix="]" delimiter=",">
+      <text variable="citation-number"/>
+      <!-- Следующее должно неплохо работать для многих случаев, но точность отображения терминов (с., т., ч. и т. п.) определяется файлом русской локали, который не всегда совпадает с ГОСТ. -->
+      <group prefix=", " delimiter=" ">
+        <label variable="locator" form="short" plural="never"/>
+        <text variable="locator"/>
+      </group>
+    </layout>
+  </citation>
+  <!-- Bibliography -->
+  <!-- Опции "et-al..." в следующей строчке описывают требования ГОСТ, но не полностью. В ГОСТ прописано, что от 1 до 3 авторов указываются полностью и в "заголовке", т. е. в начале записи перед названием, а 4 и более сокращаются с помощью "и др." и указываются только в "сведениях об ответственности", т. е. после названия. В этом стиле я сознательно сделал выбор в пользу упрощения (авторы всегда указываются вначале), чтобы не уродовать библиографию. -->
+  <bibliography et-al-min="4" et-al-use-first="1" entry-spacing="0">
+    <layout suffix=".">
+      <!-- gost-belstu: номер без точки (7.3.7); U+2063 перед ним шаблон заменяет абзацным отступом -->
+      <text variable="citation-number" prefix="&#x2063;" suffix=" "/>
+      <!-- Комментарии ниже даны в соответствии с терминами, определёнными в ГОСТ. -->
+      <!-- gost-belstu: области описания разделяются «. – », как в образце Положения (ГОСТ 7.1);
+           перед тире неразрывный пробел, чтобы строка не начиналась с тире -->
+      <group delimiter=".&#160;– ">
+        <group>
+          <group delimiter=". ">
+            <text macro="author"/>
+            <!-- Заголовок с указанием авторов -->
+            <text macro="title"/>
+            <!-- Заглавие -->
+          </group>
+          <text macro="type-number" prefix=": "/>
+          <!-- Сведения, относящиеся к заглавию -->
+          <text macro="container" prefix=" // "/>
+          <text macro="edition" prefix=". "/>
+          <!-- Издание -->
+          <!-- Предполагается, что редакторы и переводчики относятся к конкретному изданию, поэтому указываются после номера издания. -->
+          <text macro="editor-translator" prefix=" / "/>
+          <!-- Ответственность -->
+        </group>
+        <group delimiter=", ">
+          <!-- Выходные данные -->
+          <text macro="publisher"/>
+          <text macro="issued-year"/>
+        </group>
+        <!-- Сведения о местоположении составной части в документе или физические характеристики -->
+        <text macro="locators"/>
+        <text macro="page"/>
+        <text macro="access"/>
+        <!-- URL -->
+      </group>
+    </layout>
+  </bibliography>
+</style>
+```.text)
+
 #let styles(content, italize-latin: false, lang: "ru", fix-common-styling-issues: true, figure-frame: true) = {
 
 
@@ -708,8 +960,14 @@ diagrams-kit/ – набор для схем (развёртывание, стр
   // TODO: сделать номральный стиль
   set bibliography(
     title: if lang == "be" [Спіс выкарыстаных крыніц] else [Список использованных источников],
-    style: "gost-r-705-2008-numeric",
+    style: bibliography-style,
   )
+  // 7.3.7: номер записи с абзацного отступа. Стиль ставит перед номером U+2063, здесь он
+  // становится отступом; перенесённые строки записи начинаются от левого поля.
+  show bibliography: it => {
+    show "\u{2063}": h(paragraph-indent)
+    it
+  }
 
 
   //---------- Применение стилей ----------//
@@ -1656,7 +1914,8 @@ regular section.
   technical-economic indicators of the designed objects (power, energy
   consumption, cost…), recommendations for practical use.
 - **Список использованных источников** (7.3.7): all sources, **in order of
-  first citation in the text**, formatted per ГОСТ 7.1.
+  first citation in the text**, formatted per ГОСТ 7.1: number without a full
+  stop, paragraph indent on the first line, wrapped lines from the left margin.
 
 ## Headings (8.3)
 
@@ -1780,7 +2039,10 @@ Use `gost.style-number` for computed values in the text:
   one sentence go together, in order of mention (`@a @b @c.` gives «[1–3].»).
   In a list item the citation goes before its «;» or «.». With a page, table or formula:
   «…по [8] с. 28», «…в справочнике [6] таблица 2.8», «…по [8] формула (19)».
-- Use Typst citations (`@key`) with a `bibliography(...)`.
+- Use Typst citations (`@key`) with a `bibliography(...)`. Do not pass `style:`:
+  `styles()` sets the template style (`bibliography-style`), which numbers
+  entries without a full stop and starts each entry with the paragraph indent
+  (7.3.7), like the sample in the regulation.
 - When the text names a normative document by code (e.g. «ТКП 424»), no extra
   bracket citation is needed.
 
