@@ -404,8 +404,18 @@ diagrams-kit/ – набор для схем (развёртывание, стр
   show heading: it => context {
     let L = calc.min(it.level, 4)
     let p = prev-heading.get()
-    let above = if p != none and p == L - 1 { between.at(L - 2) } else { before.at(L - 1) }
-    block(above: above, below: after.at(L - 1), sticky: true, it)
+    let below = after.at(L - 1) + paragraph-spacing
+    if p != none and p == L - 1 {
+      // Соседние заголовки (8.3.3: раздел и подраздел – 12 пт, подраздел и пункт – 6 пт).
+      // Typst не складывает отступ снизу у предыдущего блока и сверху у следующего, а берёт больший,
+      // поэтому отступ после предыдущего заголовка (18 или 12 пт) перекрыл бы меньший интервал
+      // между заголовками. Лишнее убирается отрицательным отступом.
+      let prev-below = after.at(L - 2) + paragraph-spacing
+      v(between.at(L - 2) + paragraph-spacing - prev-below)
+      block(above: 0pt, below: below, sticky: true, it)
+    } else {
+      block(above: before.at(L - 1) + paragraph-spacing, below: below, sticky: true, it)
+    }
     prev-heading.update(L)
   }
 
