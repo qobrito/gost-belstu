@@ -1244,6 +1244,11 @@ diagrams-kit/ – набор для схем (развёртывание, стр
 //     student: [И.~И.~Иванов], student-sex: "male", course: 1, group: 1,
 //     teacher: [Е.~В.~Барковский], teacher-position: [старший преподаватель],
 //   )
+//
+// Лист задания вкладывается после титульного листа отдельно, но входит в нумерацию
+// (руководитель): титульный лист – страница 1, задание – страницы 2…(1 + task-pages),
+// поэтому следующая за титульным листом страница (содержание) получает номер 2 + task-pages.
+// Обычно задание занимает 2 страницы: содержание на странице 4.
 #let course-title-page(
   faculty: [Информационных технологий],
   department: [Информационных систем и технологий],
@@ -1259,7 +1264,10 @@ diagrams-kit/ – набор для схем (развёртывание, стр
   teacher-position: [],
   city: auto,
   year: auto,
+  task-pages: 2,     // страниц в листе задания, который вкладывается после титульного листа
 ) = page(numbering: none)[
+  // титульный лист + лист задания: следующая страница получает номер 2 + task-pages
+  #counter(page).update(1 + task-pages)
   #set par(first-line-indent: 0pt, justify: false, leading: line-indent, spacing: line-indent)
   #set block(spacing: line-indent)
   #set align(left)
@@ -1509,7 +1517,9 @@ meaning.
 Structural elements, in exactly this order:
 
 1. Титульный лист — `gost.simple-title-page-belstu(...)`
-2. Задание на курсовой проект / курсовую работу
+2. Задание на курсовой проект / курсовую работу — inserted on paper, not in
+   the file, but counted in page numbering: usually 2 pages
+   (`course-title-page(task-pages: 2)`, supervisor)
 3. Оглавление — `#outline()`; in a course project or course paper; the outline pages themselves carry no page number (supervisor), the template does this
 4. Введение
 5. Main part: numbered sections
@@ -1877,7 +1887,8 @@ Each section (level-1 heading) starts on a new page. Check the compiled PDF:
 
 - [ ] Everything the assignment requires is present.
 - [ ] All structural elements present, in order, with the exact heading text.
-- [ ] The Оглавление is on page 3.
+- [ ] The Оглавление follows the title page and the assignment: with a
+      2-page assignment it is on page 4 (`task-pages` of `course-title-page`).
 - [ ] No full stops at the end of headings and captions.
 - [ ] Every figure, table, appendix and source is referenced in the text;
       references come before the object.
